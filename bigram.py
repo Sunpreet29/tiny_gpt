@@ -1,0 +1,27 @@
+from pathlib import Path
+import torch
+from tokenizer import CharTokenizer
+
+input_file_path = Path(__file__).parent / "data" / "input.txt"
+
+batch_size = 4   # B: windows per batch
+block_size = 8   # T: characters per window
+
+# A. text -> tokenizer -> data tensor (1D, dtype long)
+text = input_file_path.read_text(encoding='UTF-8')
+tok = CharTokenizer(text)
+data = torch.tensor(tok.encode(text), dtype=torch.long)
+V = len(tok.stoi)
+
+# B. split 90/10 by slicing
+n = int(0.9 * len(data))
+train_data = data[:n]
+val_data = data[n:]
+
+# C. random windows
+def get_batch(split):
+    d = train_data if split == "train" else val_data
+    ix = torch.randint(0, len(d) - block_size, (batch_size,))      # B random start positions
+    x = torch.stack([d[i:i+block_size] for i in ix])          # each (T,) -> stacked (B, T)
+    y = torch.stack([d[i+1:i+block_size+1] for i in ix])          # same windows, shifted by 1
+    return x, y
