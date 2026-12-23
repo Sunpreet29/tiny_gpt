@@ -47,4 +47,7 @@ class BigramLanguageModel(nn.Module):
         return logits, loss
 
 if __name__ == "__main__":
-    pass
+    model = BigramLanguageModel(V)
+    x, y = get_batch("train")
+    logits, loss = model(x, y)
+    print(logits.shape, loss)
