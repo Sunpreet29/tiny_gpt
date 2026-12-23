@@ -50,4 +50,14 @@ if __name__ == "__main__":
     model = BigramLanguageModel(V)
     x, y = get_batch("train")
     logits, loss = model(x, y)
-    print(logits.shape, loss)
+    lr = 1e-2
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    n_training_steps = 3000
+    for i in range(n_training_steps):
+        x, y = get_batch("train")
+        logits, loss = model(x, y)
+        optimizer.zero_grad()
+        loss.backward()
+        if i%100 == 0:
+            print(f"The loss at {i}th iteration is: {loss.item()}.")
+        optimizer.step()
