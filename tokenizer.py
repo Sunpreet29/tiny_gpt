@@ -1,5 +1,3 @@
-from pathlib import Path
-
 class CharTokenizer:
     def __init__(self, text) -> None:
         vocab = sorted(set(text))
