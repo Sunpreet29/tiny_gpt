@@ -1,5 +1,7 @@
 from pathlib import Path
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
 from tokenizer import CharTokenizer
 
 input_file_path = Path(__file__).parent / "data" / "input.txt"
@@ -25,3 +27,24 @@ def get_batch(split):
     x = torch.stack([d[i:i+block_size] for i in ix])          # each (T,) -> stacked (B, T)
     y = torch.stack([d[i+1:i+block_size+1] for i in ix])          # same windows, shifted by 1
     return x, y
+
+class BigramLanguageModel(nn.Module):
+    def __init__(self, vocab_size):
+        super().__init__()
+        self.token_embedding_table = nn.Embedding(vocab_size, vocab_size)
+
+    def forward(self, idx, targets=None):
+        logits = self.token_embedding_table(idx)
+
+        if targets is None:
+            loss = None
+
+        else:
+            B, T, C = logits.shape
+            x = logits.view(B*T, C)
+            y = targets.view(B*T)
+            loss = F.cross_entropy(x, y)
+        return logits, loss
+
+if __name__ == "__main__":
+    pass
