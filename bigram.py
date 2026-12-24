@@ -46,6 +46,17 @@ class BigramLanguageModel(nn.Module):
             loss = F.cross_entropy(x, y)
         return logits, loss
 
+    @torch.no_grad()
+    def generate(self, idx, max_new_tokens):
+        # idx: (B, T) ids of the text so far
+        for _ in range(max_new_tokens):
+            logits, _ = self(idx)                # (B, T, V)
+            logits = logits[:, -1, :]           # last position only -> (B, V)
+            probs = F.softmax(logits, dim=-1)       # (B, V)
+            idx_next = torch.multinomial(probs, num_samples=1)   # (B, 1)
+            idx = torch.cat((idx, idx_next), dim=1)   # (B, T+1)
+        return idx
+
 
 @torch.no_grad()
 def estimate_loss(model, eval_iters=200):
@@ -78,5 +89,10 @@ if __name__ == "__main__":
         
         if i % eval_interval == 0 or i == n_training_steps - 1:
             losses = estimate_loss(model)
-            print(f"Step {i:4d} | Train loss: {losses['train']:.4f} | Val loss: {losses['val']:.4f}")
+            print(f"Step {i:4d} | Train loss: {losses['train']:.4f} | Val loss: {losses['val']:.4f}")        
         optimizer.zero_grad()
+
+    model.eval()
+    context = torch.zeros((1, 1), dtype=torch.long)    # start from id 0
+    out = model.generate(context, max_new_tokens=300)
+    print(tok.decode(out[0].tolist()))
