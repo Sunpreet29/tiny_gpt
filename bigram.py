@@ -46,18 +46,37 @@ class BigramLanguageModel(nn.Module):
             loss = F.cross_entropy(x, y)
         return logits, loss
 
+
+@torch.no_grad()
+def estimate_loss(model, eval_iters=200):
+    out = {}
+    model.eval()
+    for split in ["train", "val"]:
+        losses = torch.zeros(eval_iters)
+        for k in range(eval_iters):
+            X, Y = get_batch(split)
+            _, loss = model(X, Y)
+            losses[k] = loss.item()
+        out[split] = losses.mean().item()
+    model.train()
+    return out
+
+
 if __name__ == "__main__":
+    torch.manual_seed(0)
     model = BigramLanguageModel(V)
-    x, y = get_batch("train")
-    logits, loss = model(x, y)
     lr = 1e-2
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr)
     n_training_steps = 3000
+    eval_interval = 100
+    
     for i in range(n_training_steps):
         x, y = get_batch("train")
         logits, loss = model(x, y)
-        optimizer.zero_grad()
         loss.backward()
-        if i%100 == 0:
-            print(f"The loss at {i}th iteration is: {loss.item()}.")
         optimizer.step()
+        
+        if i % eval_interval == 0 or i == n_training_steps - 1:
+            losses = estimate_loss(model)
+            print(f"Step {i:4d} | Train loss: {losses['train']:.4f} | Val loss: {losses['val']:.4f}")
+        optimizer.zero_grad()
